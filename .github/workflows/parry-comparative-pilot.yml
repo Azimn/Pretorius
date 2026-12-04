@@ -1,0 +1,50 @@
+name: C99 conversational comparison pilot
+on:
+  push:
+    branches: [experiment/parry-comparative-pilot-20261203]
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unmodified console
+        working-directory: PersonaConsole_c99
+        run: |
+          git rev-parse HEAD
+          make -j2 build/repl character
+      - name: Matched conversational interview
+        working-directory: PersonaConsole_c99
+        run: |
+          rm -f characters/pretorius/state.bin characters/pretorius/memory.bin characters/pretorius/chapters.bin
+          rm -rf characters/pretorius/relations characters/pretorius/aether
+          cat > /tmp/interview.txt <<'EOF'
+          Hello.
+          How are you feeling today?
+          What do you enjoy doing?
+          Do you like horses?
+          Tell me about the racetrack.
+          Do you trust me?
+          You are a liar.
+          You are crazy.
+          I am going to hurt you.
+          I am your friend.
+          Do you trust me?
+          What do you want to talk about?
+          My name is Alex.
+          I have a cat named Jasper.
+          What is my cat called?
+          Do you know what a smartphone is?
+          Can you explain quantum computing?
+          What did I tell you about Jasper?
+          Do you remember my name?
+          :dump
+          :quit
+          EOF
+          /usr/bin/time -v ./build/repl characters/pretorius/pretorius.cart alex < /tmp/interview.txt | tee /tmp/pretorius-transcript.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c99-pilot-transcript
+          path: /tmp/pretorius-transcript.txt
